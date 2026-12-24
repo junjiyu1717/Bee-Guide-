@@ -62,13 +62,8 @@ jobs:
           export D=$(mktemp -d)
           trap 'rm -rf "$D"' EXIT
           if [ -z "$BUNDLE" ]; then
-            APK=$(find source -name app-debug.apk | head -1)
-            test -n "$APK"
-            cp "$APK" Bee_Guide_v0.31.apk
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.31.apk > certificate.txt
-            sha256sum Bee_Guide_v0.31.apk > SHA256.txt
-            echo "::warning::Test APK uses Gradle debug signing; not compatible with a different signing key."
-            exit 0
+            echo "::error::Set the permanent BEE_SIGNING_BUNDLE secret before building."
+            exit 1
           fi
           python3 - <<'PY'
           import os,json,base64,pathlib
