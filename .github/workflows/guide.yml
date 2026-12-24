@@ -48,8 +48,8 @@ jobs:
           manifest.write_text(manifest.read_text().replace('android:label="Bee Guide"','android:label="Bee Guide" android:icon="@drawable/bee_icon"').replace('android:name=".MainActivity"','android:name=".MainActivity" android:windowSoftInputMode="adjustResize"'))
           d=m/'res/drawable';d.mkdir(parents=True,exist_ok=True)
           (d/'bee_icon.xml').write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#17232D" android:pathData="M0,0H108V108H0Z"/><path android:fillColor="#E6F5FF" android:pathData="M54,48C12,48 16,9 42,23L54,39C66,9 96,20 90,38C86,49 66,50 54,48Z"/><path android:fillColor="#FFC247" android:pathData="M54,31C85,31 88,77 54,91C20,77 23,31 54,31Z"/><path android:fillColor="#17232D" android:pathData="M28,51H80V61H28ZM32,69H76L68,79H40Z"/><path android:fillColor="#17232D" android:pathData="M43,42a4,4 0,1 0,8 0a4,4 0,1 0,-8 0M58,42a4,4 0,1 0,8 0a4,4 0,1 0,-8 0"/></vector>''')
-          g=p/'build.gradle';g.write_text(g.read_text().replace('versionCode 30','versionCode 32').replace("versionName '0.30'","versionName '0.32'"))
-          h=m/'assets/index.html';h.write_text(h.read_text().replace('v0.29','v0.32').replace('v0.30','v0.32'))
+          g=p/'build.gradle';g.write_text(g.read_text().replace('versionCode 30','versionCode 33').replace("versionName '0.30'","versionName '0.33'"))
+          h=m/'assets/index.html';h.write_text(h.read_text().replace('v0.29','v0.33').replace('v0.30','v0.33'))
           html=h.read_text()
           # Use an in-page picker rather than Android's native popup window.
           picker="""<script>
@@ -60,7 +60,7 @@ jobs:
             if(document.getElementById('beePicker'))return;
             var cover=document.createElement('div');cover.id='beePicker';cover.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#000a;display:flex;align-items:center;justify-content:center;padding:12px';
             var panel=document.createElement('div');panel.style.cssText='background:#202e38;color:white;width:100%;max-width:440px;max-height:80vh;overflow:auto;padding:12px;border-radius:12px';
-            Array.from(s.options).forEach(function(o,i){if(o.disabled)return;var b=document.createElement('button');b.type='button';b.textContent=(i===s.selectedIndex?'✓ ':'')+o.textContent;b.style.cssText='display:block;width:100%;min-height:48px;text-align:left;margin:4px 0';b.onclick=function(){s.selectedIndex=i;cover.remove();s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));};panel.appendChild(b);});
+            Array.from(s.options).forEach(function(o,i){if(o.disabled)return;var b=document.createElement('button');b.type='button';var icon=document.createElement('span');var id=(s.id||'').toLowerCase(),name=o.textContent.toLowerCase();icon.textContent=/bee|벌/.test(id+' '+name)?'🐝':/mask|마스크/.test(id+' '+name)?'🎭':/bag|backpack|가방/.test(id+' '+name)?'🎒':/quest|퀘스트/.test(id+' '+name)?'📜':/field|꽃밭/.test(id+' '+name)?'🌻':/boot|부츠/.test(id+' '+name)?'🥾':/amulet|아뮬렛/.test(id+' '+name)?'💎':/tool|도구/.test(id+' '+name)?'🛠️':/ticket|티켓/.test(id+' '+name)?'🎟️':'🔹';icon.style.cssText='display:inline-block;font-size:28px;width:44px;text-align:center;vertical-align:middle';b.appendChild(icon);b.appendChild(document.createTextNode((i===s.selectedIndex?'✓ ':'')+o.textContent));b.style.cssText='display:block;width:100%;min-height:48px;text-align:left;margin:4px 0';b.onclick=function(){s.selectedIndex=i;cover.remove();s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));};panel.appendChild(b);});
             var cancel=document.createElement('button');cancel.type='button';cancel.textContent='닫기';cancel.onclick=function(){cover.remove()};panel.appendChild(cancel);cover.appendChild(panel);document.body.appendChild(cover);
           },true);
           document.addEventListener('click',function(e){if(e.target.closest('select')&&!e.target.closest('select').multiple){e.preventDefault();}},true);
@@ -96,14 +96,14 @@ jobs:
           export PASS=$(cat "$D/password")
           echo "::add-mask::$PASS"
           APK=$(find source -name app-debug.apk | head -1)
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$D/key.jks" --ks-key-alias beeai --ks-pass env:PASS --key-pass env:PASS --out Bee_Guide_v0.32.apk "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.32.apk > certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$D/key.jks" --ks-key-alias beeai --ks-pass env:PASS --key-pass env:PASS --out Bee_Guide_v0.33.apk "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.33.apk > certificate.txt
           grep -F "Signer #1 certificate SHA-256 digest: $(cat "$D/cert")" certificate.txt
-          sha256sum Bee_Guide_v0.32.apk > SHA256.txt
+          sha256sum Bee_Guide_v0.33.apk > SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Bee-Guide-v0.32
+          name: Bee-Guide-v0.33
           path: |
-            Bee_Guide_v0.32.apk
+            Bee_Guide_v0.33.apk
             certificate.txt
             SHA256.txt
