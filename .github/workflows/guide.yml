@@ -1,0 +1,55 @@
+name: Bee Guide APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - Bee_Guide_v0.30_Android_source.zip
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: |
+          unzip -q Bee_Guide_v0.30_Android_source.zip -d source
+          P=$(find source -name settings.gradle -o -name settings.gradle.kts | head -1)
+          test -n "$P"
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          gradle -p "$(dirname "$P")" assembleDebug --no-daemon
+      - name: Sign and verify
+        env:
+          BUNDLE: ${{ secrets.BEE_SIGNING_BUNDLE }}
+        run: |
+          set -eu
+          umask 077
+          export D=$(mktemp -d)
+          trap 'rm -rf "$D"' EXIT
+          python3 - <<'PY'
+          import os,json,base64,pathlib
+          b=json.loads(os.environ['BUNDLE'])
+          d=pathlib.Path(os.environ['D'])
+          (d/'key.jks').write_bytes(base64.b64decode(b['key_b64']))
+          (d/'password').write_text(b['password'])
+          (d/'cert').write_text(b['certificate_sha256'])
+          PY
+          export PASS=$(cat "$D/password")
+          echo "::add-mask::$PASS"
+          APK=$(find source -name app-debug.apk | head -1)
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$D/key.jks" --ks-key-alias beeai --ks-pass env:PASS --key-pass env:PASS --out Bee_Guide_v0.30.apk "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.30.apk > certificate.txt
+          grep -F "Signer #1 certificate SHA-256 digest: $(cat "$D/cert")" certificate.txt
+          sha256sum Bee_Guide_v0.30.apk > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bee-Guide-v0.30
+          path: |
+            Bee_Guide_v0.30.apk
+            certificate.txt
+            SHA256.txt
