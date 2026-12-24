@@ -24,6 +24,33 @@ jobs:
           unzip -q Bee_Guide_v0.30_Android_source.zip -d source
           P=$(find source -name settings.gradle -o -name settings.gradle.kts | head -1)
           test -n "$P"
+          python3 - "$(dirname "$P")" <<'PY'
+          import pathlib,sys
+          p=pathlib.Path(sys.argv[1])/'app'
+          m=p/'src/main'
+          j=m/'java/com/beeguide/app/MainActivity.java'
+          j.write_text('''package com.beeguide.app;
+          import android.app.*;import android.os.*;import android.content.*;import android.net.Uri;import android.provider.Settings;import android.view.*;import android.webkit.*;import android.widget.*;
+          public class MainActivity extends Activity {
+          WebView web;
+          public void onCreate(Bundle b){super.onCreate(b);
+          LinearLayout root=new LinearLayout(this);root.setOrientation(1);
+          root.setOnApplyWindowInsetsListener((v,i)->{if(Build.VERSION.SDK_INT>=30){android.graphics.Insets s=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(s.left,s.top,s.right,s.bottom);}else{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());}return i;});
+          LinearLayout bar=new LinearLayout(this);Button start=new Button(this),stop=new Button(this);
+          start.setText("플로팅 시작");stop.setText("종료");bar.addView(start,new LinearLayout.LayoutParams(0,-2,2));bar.addView(stop,new LinearLayout.LayoutParams(0,-2,1));root.addView(bar);
+          start.setOnClickListener(v->{if(!Settings.canDrawOverlays(this)){startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName())));return;}startForegroundService(new Intent(this,Overlay.class));});
+          stop.setOnClickListener(v->stopService(new Intent(this,Overlay.class)));
+          web=new WebView(this);web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setBlockNetworkLoads(true);web.getSettings().setAllowFileAccessFromFileURLs(false);web.getSettings().setAllowUniversalAccessFromFileURLs(false);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);root.requestApplyInsets();web.loadUrl("file:///android_asset/index.html");
+          }
+          protected void onDestroy(){if(web!=null)web.destroy();super.onDestroy();}
+          }''',encoding='utf-8')
+          manifest=m/'AndroidManifest.xml'
+          manifest.write_text(manifest.read_text().replace('android:label="Bee Guide"','android:label="Bee Guide" android:icon="@drawable/bee_icon"').replace('android:name=".MainActivity"','android:name=".MainActivity" android:windowSoftInputMode="adjustResize"'))
+          d=m/'res/drawable';d.mkdir(parents=True,exist_ok=True)
+          (d/'bee_icon.xml').write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#17232D" android:pathData="M0,0H108V108H0Z"/><path android:fillColor="#E6F5FF" android:pathData="M54,48C12,48 16,9 42,23L54,39C66,9 96,20 90,38C86,49 66,50 54,48Z"/><path android:fillColor="#FFC247" android:pathData="M54,31C85,31 88,77 54,91C20,77 23,31 54,31Z"/><path android:fillColor="#17232D" android:pathData="M28,51H80V61H28ZM32,69H76L68,79H40Z"/><path android:fillColor="#17232D" android:pathData="M43,42a4,4 0,1 0,8 0a4,4 0,1 0,-8 0M58,42a4,4 0,1 0,8 0a4,4 0,1 0,-8 0"/></vector>''')
+          g=p/'build.gradle';g.write_text(g.read_text().replace('versionCode 30','versionCode 31').replace("versionName '0.30'","versionName '0.31'"))
+          h=m/'assets/index.html';h.write_text(h.read_text().replace('v0.29','v0.31').replace('v0.30','v0.31'))
+          PY
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           gradle -p "$(dirname "$P")" assembleDebug --no-daemon
       - name: Sign and verify
@@ -37,9 +64,9 @@ jobs:
           if [ -z "$BUNDLE" ]; then
             APK=$(find source -name app-debug.apk | head -1)
             test -n "$APK"
-            cp "$APK" Bee_Guide_v0.30.apk
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.30.apk > certificate.txt
-            sha256sum Bee_Guide_v0.30.apk > SHA256.txt
+            cp "$APK" Bee_Guide_v0.31.apk
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.31.apk > certificate.txt
+            sha256sum Bee_Guide_v0.31.apk > SHA256.txt
             echo "::warning::Test APK uses Gradle debug signing; not compatible with a different signing key."
             exit 0
           fi
@@ -54,14 +81,14 @@ jobs:
           export PASS=$(cat "$D/password")
           echo "::add-mask::$PASS"
           APK=$(find source -name app-debug.apk | head -1)
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$D/key.jks" --ks-key-alias beeai --ks-pass env:PASS --key-pass env:PASS --out Bee_Guide_v0.30.apk "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.30.apk > certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$D/key.jks" --ks-key-alias beeai --ks-pass env:PASS --key-pass env:PASS --out Bee_Guide_v0.31.apk "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.31.apk > certificate.txt
           grep -F "Signer #1 certificate SHA-256 digest: $(cat "$D/cert")" certificate.txt
-          sha256sum Bee_Guide_v0.30.apk > SHA256.txt
+          sha256sum Bee_Guide_v0.31.apk > SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Bee-Guide-v0.30
+          name: Bee-Guide-v0.31
           path: |
-            Bee_Guide_v0.30.apk
+            Bee_Guide_v0.31.apk
             certificate.txt
             SHA256.txt
