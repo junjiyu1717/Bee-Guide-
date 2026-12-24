@@ -49,8 +49,8 @@ jobs:
           manifest.write_text(manifest.read_text().replace('android:label="Bee Guide"','android:label="Bee Guide" android:icon="@drawable/bee_icon"').replace('android:name=".MainActivity"','android:name=".MainActivity" android:windowSoftInputMode="adjustResize"'))
           d=m/'res/drawable';d.mkdir(parents=True,exist_ok=True)
           (d/'bee_icon.xml').write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#17232D" android:pathData="M0,0H108V108H0Z"/><path android:fillColor="#E6F5FF" android:pathData="M54,48C12,48 16,9 42,23L54,39C66,9 96,20 90,38C86,49 66,50 54,48Z"/><path android:fillColor="#FFC247" android:pathData="M54,31C85,31 88,77 54,91C20,77 23,31 54,31Z"/><path android:fillColor="#17232D" android:pathData="M28,51H80V61H28ZM32,69H76L68,79H40Z"/><path android:fillColor="#17232D" android:pathData="M43,42a4,4 0,1 0,8 0a4,4 0,1 0,-8 0M58,42a4,4 0,1 0,8 0a4,4 0,1 0,-8 0"/></vector>''')
-          g=p/'build.gradle';g.write_text(g.read_text().replace('versionCode 30','versionCode 35').replace("versionName '0.30'","versionName '0.35'"))
-          h=m/'assets/index.html';h.write_text(h.read_text().replace('v0.29','v0.35').replace('v0.30','v0.35'))
+          g=p/'build.gradle';g.write_text(g.read_text().replace('versionCode 30','versionCode 36').replace("versionName '0.30'","versionName '0.36'"))
+          h=m/'assets/index.html';h.write_text(h.read_text().replace('v0.29','v0.36').replace('v0.30','v0.36'))
           html=h.read_text()
           # Use an in-page picker rather than Android's native popup window.
           picker="""<script>
@@ -90,12 +90,12 @@ jobs:
           candidates={}
           for page in ['https://bloxodes.com/wiki/bee-swarm-simulator/equipment','https://beeswarmsimulatorwiki.com/wiki/bee/index.html','https://beeswarmsimulatorwiki.com/wiki/items/index.html']:
               try:
-                  req=urllib.request.Request(page,headers={'User-Agent':'BeeGuide/0.35'})
+                  req=urllib.request.Request(page,headers={'User-Agent':'BeeGuide/0.36'})
                   Images().feed(urllib.request.urlopen(req,timeout=20).read().decode('utf-8'))
               except Exception as e: print('Image index unavailable:',e)
           for name,url in candidates.items():
               try:
-                  req=urllib.request.Request(url,headers={'User-Agent':'BeeGuide/0.35'})
+                  req=urllib.request.Request(url,headers={'User-Agent':'BeeGuide/0.36'})
                   with urllib.request.urlopen(req,timeout=12) as r:
                       mime=r.headers.get_content_type()
                       ext={'image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp'}.get(mime)
@@ -119,6 +119,22 @@ jobs:
           end=html.index("b.appendChild(document.createTextNode",start)
           html=html[:start]+"""var images=EQUIPMENT_MAP;var src=images[name.trim()];if(src){var img=document.createElement('img');img.src=src;img.alt=o.textContent;img.style.cssText='width:48px;height:48px;object-fit:contain;vertical-align:middle;margin-right:10px';b.appendChild(img);}""".replace('EQUIPMENT_MAP',json.dumps(mapping,ensure_ascii=False))+html[end:]
           h.write_text(html)
+          html=h.read_text()
+          mobile="""<style>
+          html{touch-action:pan-y;overscroll-behavior-y:contain}body{padding-bottom:76px}main{padding:10px!important}section{padding:12px!important}button,input,select,textarea{min-height:46px}select{touch-action:manipulation}#beeNav{position:fixed;bottom:0;left:0;right:0;z-index:1000;display:flex;overflow-x:auto;background:#14212a;border-top:1px solid #53616c;padding:5px;gap:4px}#beeNav button{flex:1 0 auto;font-size:13px;margin:0;padding:8px}#beeNav button[aria-current=true]{background:#e9b53e;color:#201a0e}#beeNav button[aria-current=false]{background:#334650;color:white}#beePicker>div{overscroll-behavior:contain;touch-action:pan-y}#beePicker input{position:sticky;top:0;z-index:1;background:#14212a}
+          @media(max-width:360px){.grid{grid-template-columns:1fr!important}}
+          </style><script>
+          document.addEventListener('DOMContentLoaded',function(){
+          var main=document.getElementById('main');if(!main)return;
+          var sections=Array.from(main.querySelectorAll(':scope > section'));if(!sections.length)return;
+          var nav=document.createElement('nav');nav.id='beeNav';
+          var groups={};sections.forEach(function(s){var t=(s.querySelector('h2')||{}).textContent||'';var k=/퀘스트|quest/i.test(t)?'퀘스트':/장비|도구|equipment/i.test(t)?'장비':/벌집|벌 구성|벌 목록|hive/i.test(t)?'벌집':/추천|계정 상태/i.test(t)?'홈':'기타';(groups[k]||(groups[k]=[])).push(s);});
+          function show(k){sections.forEach(function(s){s.style.display=groups[k].includes(s)?'':'none'});Array.from(nav.children).forEach(function(b){b.setAttribute('aria-current',String(b.dataset.tab===k))});window.scrollTo(0,0);}
+          ['홈','벌집','장비','퀘스트','기타'].forEach(function(k){if(!groups[k])return;var b=document.createElement('button');b.type='button';b.dataset.tab=k;b.textContent=k;b.onclick=function(){show(k)};nav.appendChild(b);});document.body.appendChild(nav);show(groups['홈']?'홈':Object.keys(groups)[0]);
+          var observer=new MutationObserver(function(){var cover=document.getElementById('beePicker');if(!cover||cover.querySelector('input'))return;var panel=cover.firstElementChild;if(!panel)return;var rows=Array.from(panel.querySelectorAll('button'));var search=document.createElement('input');search.placeholder='이름 검색';search.type='search';search.oninput=function(){var q=search.value.toLowerCase();rows.forEach(function(b,i){b.style.display=i===rows.length-1||b.textContent.toLowerCase().includes(q)?'block':'none'})};panel.prepend(search);});observer.observe(document.body,{childList:true,subtree:true});
+          });
+          </script>"""
+          h.write_text(html+mobile)
           PY
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           gradle -p "$(dirname "$P")" assembleDebug --no-daemon
@@ -145,15 +161,15 @@ jobs:
           export PASS=$(cat "$D/password")
           echo "::add-mask::$PASS"
           APK=$(find source -name app-debug.apk | head -1)
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$D/key.jks" --ks-key-alias beeai --ks-pass env:PASS --key-pass env:PASS --out Bee_Guide_v0.35.apk "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.35.apk > certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$D/key.jks" --ks-key-alias beeai --ks-pass env:PASS --key-pass env:PASS --out Bee_Guide_v0.36.apk "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Bee_Guide_v0.36.apk > certificate.txt
           grep -F "Signer #1 certificate SHA-256 digest: $(cat "$D/cert")" certificate.txt
-          sha256sum Bee_Guide_v0.35.apk > SHA256.txt
+          sha256sum Bee_Guide_v0.36.apk > SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Bee-Guide-v0.35
+          name: Bee-Guide-v0.36
           path: |
-            Bee_Guide_v0.35.apk
+            Bee_Guide_v0.36.apk
             certificate.txt
             SHA256.txt
 
