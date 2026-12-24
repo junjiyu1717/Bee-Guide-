@@ -156,3 +156,5 @@ jobs:
             Bee_Guide_v0.35.apk
             certificate.txt
             SHA256.txt
+
+# Rebuild after signing secret registration.
